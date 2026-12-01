@@ -1,956 +1,1407 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#f4f7fb">
-<title>SWELL — Surf Forecast</title> 
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<style>
-:root{--bg:#f4f7fb;--card:#fff;--ink:#142338;--muted:#78899e;--line:#e3eaf2;--blue:#3478ed;--teal:#15b9b5;--shadow:0 6px 30px #172d4b08}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-button,input,select,textarea{font:inherit}
-button{cursor:pointer}
-button:disabled{opacity:.45;cursor:not-allowed}
-a{color:var(--blue)}
-.wrap{max-width:1050px;margin:auto;padding:19px 15px 110px}
-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:23px}
-.logo{font-size:30px;font-weight:900;letter-spacing:-2px}.logo b{color:var(--blue)}
-h1{font-size:33px;letter-spacing:-1.4px;margin:8px 0 15px}
-h2{font-size:20px;letter-spacing:-.6px;margin:0 0 12px}
-h3{font-size:15px;margin:0 0 8px}
-p{line-height:1.5}
-small,.muted{color:var(--muted)}
-.muted{font-size:13px}
-.eyebrow{font-size:10px;letter-spacing:1.5px;font-weight:900;color:var(--blue)}
-.card{background:var(--card);border:1px solid var(--line);border-radius:21px;padding:19px;margin:14px 0;box-shadow:var(--shadow)}
-.hero{background:linear-gradient(125deg,#fff,#e8f2ff)}
-.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.between{justify-content:space-between}
-.btn{border:1px solid var(--line);background:#f0f4f9;color:var(--ink);border-radius:12px;padding:11px 14px;font-size:13px;font-weight:800}
-.btn.primary{background:var(--blue);color:#fff;border-color:var(--blue)}
-.btn.selected{background:#e7f0ff;color:var(--blue);border-color:#9dbdf9}
-.pill{display:inline-block;background:#eaf2ff;color:var(--blue);border-radius:20px;padding:7px 11px;font-size:11px;font-weight:800}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
-.stat{background:#f6f9fc;border-radius:15px;padding:15px}
-.stat small{font-size:10px;font-weight:700;display:block}
-.stat strong{font-size:23px;display:block;margin-top:9px;letter-spacing:-.7px}
-.page{display:none}.page.active{display:block}
-nav{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);width:min(96%,580px);background:#fff;border:1px solid var(--line);border-radius:27px;padding:7px 4px;display:flex;justify-content:space-around;box-shadow:0 12px 35px #15273b25;z-index:1000}
-nav button{background:none;border:0;border-radius:18px;padding:9px 6px;color:#78879b;font-size:10px;font-weight:800}
-nav button.active{background:#eaf2ff;color:var(--blue)}
-nav button span{display:block;font-size:22px;margin-bottom:4px}
-input,select,textarea{width:100%;border:1px solid var(--line);background:#fff;color:var(--ink);padding:12px;border-radius:12px}
-label{display:block;font-size:12px;font-weight:800;margin:13px 0 7px}
-.days{display:flex;gap:9px;overflow-x:auto;padding:6px 0}
-.day{min-width:113px;border:1px solid var(--line);background:#f8faff;border-radius:15px;padding:13px;text-align:center}
-.day strong{display:block;font-size:22px;margin:10px 0}
-.chart{width:100%;height:190px;display:block;touch-action:pan-y}
-.chartinfo{font-size:13px;color:var(--muted);min-height:21px}
-#map{height:420px;border-radius:16px;z-index:1}
-.spot{padding:15px 0;border-bottom:1px solid var(--line)}
-.spot:last-child{border:0}
-.calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
-.calday{min-height:57px;border:1px solid var(--line);border-radius:10px;background:#fff;text-align:center;padding:7px 2px;font-size:12px}
-.calday.surfed{background:#dff7ed;border-color:#8adbb8}
-.calday.empty{background:transparent;border:0}
-.boardgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
-.board{border:2px solid var(--line);border-radius:15px;background:white;padding:15px 5px;font-size:12px}
-.board.selected{border-color:var(--blue);background:#edf4ff}
-.shape{width:24px;height:95px;border-radius:48% 48% 40% 40%;margin:0 auto 12px;background:linear-gradient(90deg,#d6a36d,#f2d9b0,#bc8853);border:1px solid #b98a59}
-.shape.short{height:64px;width:28px}.shape.mid{height:80px}
-.setting{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
-.setting select{width:145px}
-.tip{background:#f5f8fd;border-left:3px solid var(--blue);border-radius:12px;padding:13px;margin:9px 0;font-size:13px;line-height:1.55}
-.tip strong{display:block;margin-bottom:5px}
-#videoPreview{display:none;width:100%;max-height:360px;background:#101820;border-radius:13px;margin-top:12px}
-.status{font-size:12px;color:var(--muted);margin-top:10px}
-.progress{height:8px;background:#e5edf7;border-radius:10px;overflow:hidden;margin:12px 0}
-.progress div{height:100%;width:0;background:var(--blue)}
-.legend{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--muted);flex-wrap:wrap}
-.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
-body.dark{--bg:#101a29;--card:#192638;--ink:#eff5ff;--muted:#a1aec0;--line:#314158;--shadow:none}
-body.dark .stat,body.dark .day,body.dark .tip{background:#233349}
-body.dark nav,body.dark input,body.dark select,body.dark textarea,body.dark .board{background:#192638;color:var(--ink)}
-body.dark .hero{background:#192b45}
-@media(min-width:750px){.conditions{grid-template-columns:repeat(3,1fr)}}
-@media(max-width:450px){.card{padding:15px}.stat{padding:12px}.stat strong{font-size:20px}.wrap{padding-left:12px;padding-right:12px}}
-</style>
-</head>
-<body>
-<div class="wrap">
-<header>
-<div class="logo">SWELL<b>.</b></div>
-<span class="pill" id="topSpot">El Porto</span>
-</header>
 
-<section class="page active" id="home">
-<div class="eyebrow">YOUR PERSONAL SURF FORECAST</div>
-<h1>Good waves start here.</h1>
+/* ============================================================
+   SWELL 2.0 — PERSONAL SURF INTELLIGENCE
+   BLACK / WHITE EDITION
 
-<div class="card hero">
-<div class="row between">
-<div>
-<div class="eyebrow">CURRENT SPOT</div>
-<h2 id="homeSpot" style="margin-top:8px">El Porto</h2>
-</div>
-<button class="btn" id="favoriteMain">☆ Favorite</button>
-</div>
-<div class="row">
-<span class="pill" id="surfRating">Loading...</span>
-<button class="btn primary" id="personalizeSpot">Personalize</button>
-</div>
-<p class="muted" id="forecastStatus">Connecting to marine forecast...</p>
-<div class="grid conditions">
-<div class="stat"><small>MODELED WAVE HEIGHT</small><strong id="waveNow">—</strong></div>
-<div class="stat"><small>WIND SPEED</small><strong id="windNow">—</strong></div>
-<div class="stat"><small>WATER TEMPERATURE</small><strong id="waterNow">—</strong></div>
-<div class="stat"><small>SWELL PERIOD</small><strong id="periodNow">—</strong></div>
-<div class="stat"><small>AIR TEMPERATURE</small><strong id="airNow">—</strong></div>
-<div class="stat"><small>BOARD MATCH</small><strong id="boardNow">—</strong></div>
-</div>
-</div>
+   Features:
+   - Monochrome redesign
+   - Personalized weekly surf windows
+   - Availability scheduling
+   - Surf-specific scoring
+   - Personalized board selection
+   - AI coaching goal integration
+   - Weekly forecast refresh
+   - Saved preferences
+   - Mobile-friendly interface
 
-<div class="card">
-<div class="row between"><h2>Hourly surf</h2><span class="pill">WAVE MODEL</span></div>
-<p class="muted">Tap a bar to inspect that hour.</p>
-<svg id="waveChart" class="chart" viewBox="0 0 700 190"></svg>
-<p class="chartinfo" id="waveInfo">Waiting for forecast...</p>
-</div>
+   Designed for the existing SWELL index.html.
+============================================================ */
 
-<div class="card">
-<div class="row between"><h2>Wind forecast</h2><span class="pill">HOURLY</span></div>
-<svg id="windChart" class="chart" viewBox="0 0 700 190"></svg>
-<p class="chartinfo" id="windInfo">Waiting for forecast...</p>
-</div>
+(function initializeSwell2() {
+  "use strict";
 
-<div class="card">
-<h2>14-day outlook</h2>
-<p class="muted">Forecast availability depends on the data provider. Later days may be unavailable.</p>
-<div class="days" id="forecastDays"></div>
-</div>
+  const STORAGE_KEY = "swell2_personal";
+  const DAY_NAMES = [
+    "Sunday", "Monday", "Tuesday", "Wednesday",
+    "Thursday", "Friday", "Saturday"
+  ];
 
-<div class="card">
-<h2>Today's conditions</h2>
-<div class="grid conditions">
-<div class="stat"><small>SUNRISE</small><strong id="sunrise">—</strong></div>
-<div class="stat"><small>SUNSET</small><strong id="sunset">—</strong></div>
-<div class="stat"><small>WIND DIRECTION</small><strong id="windDirection">—</strong></div>
-<div class="stat"><small>WEATHER</small><strong id="weatherNow">—</strong></div>
-<div class="stat"><small>SWELL DIRECTION</small><strong id="swellDirection">—</strong></div>
-<div class="stat"><small>WAVE PERIOD</small><strong id="wavePeriod">—</strong></div>
-</div>
-</div>
-<div class="card">
-<h2>Tide forecast</h2>
-<p class="muted" id="tideStatus">Loading Santa Monica reference-station predictions...</p>
-<svg id="tideChart" class="chart" viewBox="0 0 700 190"></svg>
-<p class="chartinfo" id="tideInfo"></p>
-</div>
-</section>
+  const defaults = {
+    availability: {
+      0: ["06:00", "18:00"],
+      1: ["15:30", "18:00"],
+      2: ["15:30", "18:00"],
+      3: ["15:30", "18:00"],
+      4: ["15:30", "18:00"],
+      5: ["15:30", "18:00"],
+      6: ["06:00", "18:00"]
+    },
+    goals: [
+      "Improve balance",
+      "Develop smoother turns"
+    ],
+    preferredSessionMinutes: 90,
+    preferredSpot: "elporto",
+    minimumScore: 55,
+    lastCoachFeedback: null
+  };
 
-<section class="page" id="explore">
-<div class="eyebrow">DISCOVER THE COAST</div>
-<h1>Explore</h1>
-<div class="card">
-<label for="spotSearch">Find a surf spot</label>
-<input id="spotSearch" placeholder="Search El Porto, Malibu, Zuma...">
-<div class="row" style="margin:13px 0">
-<button class="btn selected" id="mapWaves">Wave layer</button>
-<button class="btn" id="mapPlain">Street map</button>
-</div>
-<div id="map"></div>
-<p class="muted">Ocean colors represent a sparse, interpolated visualization of modeled wave height near sampled locations, not a high-resolution surf forecast. The base map uses OpenStreetMap.</p>
-<div class="legend"><span class="dot" style="background:#86d7e8"></span>Lower <span class="dot" style="background:#3478ed"></span>Moderate <span class="dot" style="background:#754cc9"></span>Higher</div>
-</div>
-<div class="card">
-<h2>Your favorites</h2>
-<div id="favoritesList"></div>
-</div>
-<div class="card">
-<h2>Surf spots</h2>
-<div id="spotList"></div>
-</div>
-</section>
+  function loadPersonal() {
+    try {
+      const saved = JSON.parse(
+        localStorage.getItem(STORAGE_KEY) || "null"
+      );
 
-<section class="page" id="sessions">
-<div class="eyebrow">YOUR TIME IN THE WATER</div>
-<h1>Sessions</h1>
-<div class="grid">
-<div class="card"><small>THIS MONTH</small><div style="font-size:32px;font-weight:900" id="sessionCount">0</div><small>Sessions</small></div>
-<div class="card"><small>WATER TIME</small><div style="font-size:32px;font-weight:900" id="sessionHours">0h</div><small>This month</small></div>
-</div>
-<div class="card">
-<div class="row between">
-<h2 id="calendarTitle">Calendar</h2>
-<div class="row">
-<button class="btn" id="previousMonth">‹</button>
-<button class="btn" id="nextMonth">›</button>
-</div>
-</div>
-<div class="calendar" id="calendar"></div>
-</div>
-<div class="card">
-<h2>Log a surf session</h2>
-<label>Date</label><input type="date" id="sessionDate">
-<label>Surf spot</label><select id="sessionSpot"></select>
-<div class="grid">
-<div><label>Paddle in</label><input type="time" id="paddleIn"></div>
-<div><label>Paddle out</label><input type="time" id="paddleOut"></div>
-</div>
-<label>Waves caught</label><input type="number" id="wavesCaught" value="0" min="0">
-<label>Session notes</label><textarea id="sessionNotes" rows="3" placeholder="How were the waves? What did you improve?"></textarea>
-<button class="btn primary" style="margin-top:14px" id="saveSession">Save Session</button>
-<p class="muted" id="sessionMessage"></p>
-</div>
-<div class="card"><h2>Session history</h2><div id="sessionHistory"></div></div>
-</section> 
+      if (!saved) return structuredClone(defaults);
 
-<section class="page" id="personalize">
-<div class="eyebrow">BUILT AROUND YOUR SURFING</div>
-<h1>Personalize</h1>
-<div class="card">
-<h2>Your board</h2>
-<div class="boardgrid">
-<button class="board" data-board="shortboard"><div class="shape short"></div><strong>Shortboard</strong></button>
-<button class="board" data-board="midlength"><div class="shape mid"></div><strong>Mid-length</strong></button>
-<button class="board" data-board="longboard"><div class="shape"></div><strong>Longboard</strong></button>
-</div>
-</div>
-<div class="card">
-<h2>Build your surf profile</h2>
-<p class="muted">Your wave-height range, skill level, and wind preferences affect the personalized match. Other answers help describe your preferences.</p>
-<div id="quiz"></div>
-<button class="btn primary" id="saveProfile">Save My Profile</button>
-<p class="muted" id="profileMessage"></p>
-</div>
-<div class="card">
-<div class="row between"><h2>AI Surf Film Grader</h2><span class="pill">BETA</span></div>
-<p class="muted">Upload a short video, then analyze visible body positioning and movement. The model loads only when you press Analyze.</p>
-<label>Choose surfing video</label>
-<input id="surfVideo" type="file" accept="video/*">
-<p id="videoFileStatus" class="status">No video selected.</p>
-<video id="videoPreview" controls playsinline preload="none"></video>
-<div class="row" style="margin-top:12px">
-<button class="btn primary" id="analyzeVideo" disabled>✦ Analyze Technique</button>
-<button class="btn" id="slowVideo" disabled>0.5× Replay</button>
-</div>
-<div class="progress"><div id="aiProgress"></div></div>
-<p class="status" id="aiStatus">Waiting for a video.</p>
-<h3>Key points & how to improve</h3>
-<div id="aiFeedback"><div class="tip">Analysis results will appear here.</div></div>
-<div id="aiMoments" class="row"></div>
-</div>
-</section>
+      return {
+        ...structuredClone(defaults),
+        ...saved,
+        availability: {
+          ...defaults.availability,
+          ...saved.availability
+        }
+      };
+    } catch (error) {
+      return structuredClone(defaults);
+    }
+  }
 
-<section class="page" id="account">
-<div class="eyebrow">YOUR SWELL EXPERIENCE</div>
-<h1>Account & Settings</h1>
-<div class="card">
-<h2>Profile</h2>
-<label>Display name</label>
-<input id="displayName" placeholder="Your name">
-<button class="btn primary" style="margin-top:12px" id="saveAccount">Save Profile</button>
-</div>
-<div class="card">
-<h2>Units</h2>
-<div id="unitSettings"></div>
-</div>
-<div class="card">
-<h2>Appearance & preferences</h2>
-<div id="appearanceSettings"></div>
-</div>
-<div class="card">
-<h2>Location services</h2>
-<p class="muted">Allow location to center the map near you. The app only requests it when you press the button.</p>
-<button class="btn" id="locationButton">Enable Location</button>
-<p class="status" id="locationStatus">Location not requested.</p>
-</div>
-<div class="card">
-<h2>About SWELL</h2>
-<div class="setting"><span>Version</span><strong>1.0.0</strong></div>
-<div class="setting"><span>Build</span><strong>Web Prototype</strong></div>
-<div class="setting"><span>Help & support</span><span class="muted">Contact the app developer</span></div>
-<div class="setting"><span>Privacy policy</span><span class="muted">Local-first prototype</span></div>
-<div class="setting"><span>Do not sell my information</span><strong>Not sold by this app</strong></div>
-<div class="setting"><span>Sign out</span><span class="muted">No cloud account connected</span></div>
-<p class="muted">Preferences and session logs are stored in this browser. Forecast and map requests go to external providers. This prototype does not have a cloud account or advertising system.</p>
-<div class="row">
-<button class="btn" id="exportData">Export Data</button>
-<button class="btn" id="deleteData">Delete Local Data</button>
-</div>
-</div>
-</section>
-</div>
+  let personal = loadPersonal();
 
-<nav>
-<button class="active" data-page="home"><span>⌂</span>Home</button>
-<button data-page="explore"><span>⌖</span>Explore</button>
-<button data-page="sessions"><span>▤</span>Sessions</button>
-<button data-page="personalize"><span>◈</span>Personalize</button>
-<button data-page="account"><span>⚙</span>Account</button>
-</nav>
+  function savePersonal() {
+    try {
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify(personal)
+      );
+    } catch (error) {
+      console.warn("Unable to save SWELL preferences", error);
+    }
+  }
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script>
-"use strict";
-const $=id=>document.getElementById(id);
-const SPOTS=[
-{id:"elporto",name:"El Porto",lat:33.902,lon:-118.422},
-{id:"manhattan",name:"Manhattan Beach",lat:33.885,lon:-118.411},
-{id:"hermosa",name:"Hermosa Beach",lat:33.862,lon:-118.402},
-{id:"redondo",name:"Redondo Beach",lat:33.849,lon:-118.399},
-{id:"torrance",name:"Torrance Beach",lat:33.812,lon:-118.391},
-{id:"haggertys",name:"Haggerty's",lat:33.803,lon:-118.395},
-{id:"dockweiler",name:"Dockweiler",lat:33.926,lon:-118.433},
-{id:"venice",name:"Venice Beach",lat:33.985,lon:-118.474},
-{id:"santamonica",name:"Santa Monica",lat:34.009,lon:-118.499},
-{id:"sunset",name:"Sunset Beach",lat:34.038,lon:-118.553},
-{id:"topanga",name:"Topanga",lat:34.039,lon:-118.584},
-{id:"malibu",name:"Malibu Surfrider",lat:34.034,lon:-118.679},
-{id:"zuma",name:"Zuma Beach",lat:34.021,lon:-118.831},
-{id:"leo",name:"Leo Carrillo",lat:34.045,lon:-118.934},
-{id:"county",name:"County Line",lat:34.049,lon:-118.963}
-];
-const DEFAULT={
-spot:"elporto",favorites:["elporto","manhattan"],
-profile:{board:"shortboard",skill:"intermediate",min:2,max:5,wind:"moderate"},
-settings:{name:"",wave:"ft",wind:"kts",temp:"F",tide:"ft",theme:"light",rating:"ocean"},
-sessions:[]
-};
-function readState(){
-try{
-const s=JSON.parse(localStorage.getItem("swell_v3")||"null");
-return s?{
-...DEFAULT,...s,
-profile:{...DEFAULT.profile,...s.profile},
-settings:{...DEFAULT.settings,...s.settings},
-favorites:Array.isArray(s.favorites)?s.favorites:DEFAULT.favorites,
-sessions:Array.isArray(s.sessions)?s.sessions:[]
-}:JSON.parse(JSON.stringify(DEFAULT));
-}catch(e){return JSON.parse(JSON.stringify(DEFAULT))}
-}
-let state=readState();
-function save(){try{localStorage.setItem("swell_v3",JSON.stringify(state))}catch(e){}}
-const spot=()=>SPOTS.find(s=>s.id===state.spot)||SPOTS[0];
-const num=v=>typeof v==="number"&&Number.isFinite(v);
-const fmt=(v,d=0)=>num(v)?v.toFixed(d):"—";
-const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const mean=a=>{const v=a.filter(num);return v.length?v.reduce((x,y)=>x+y,0)/v.length:null};
-const ft=m=>m*3.28084;
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-function waveText(m){return num(m)?state.settings.wave==="m"?fmt(m,1)+" m":fmt(ft(m),1)+" ft":"—"}
-function windText(k){return num(k)?state.settings.wind==="mph"?fmt(k*.621371)+" mph":state.settings.wind==="kmh"?fmt(k)+" km/h":fmt(k*.539957)+" kts":"—"}
-function tempText(c){return num(c)?state.settings.temp==="C"?fmt(c)+"°C":fmt(c*1.8+32)+"°F":"—"}
-function direction(d){return num(d)?["N","NE","E","SE","S","SW","W","NW"][Math.round(d/45)%8]:"—"}
-function timeText(t){if(!t)return"—";const a=t.split("T")[1];if(!a)return t;let [h,m]=a.split(":").map(Number);return (h%12||12)+":"+String(m).padStart(2,"0")+(h>=12?"pm":"am")}
-function dateLocal(d){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-")}
-function showPage(id){
-document.querySelectorAll(".page").forEach(e=>e.classList.toggle("active",e.id===id));
-document.querySelectorAll("nav button").forEach(e=>e.classList.toggle("active",e.dataset.page===id));
-window.scrollTo(0,0);
-if(id==="explore"){renderSpots();initMap();setTimeout(()=>map?.invalidateSize(),100)}
-if(id==="sessions")renderSessions();
-if(id==="personalize")renderQuiz();
-if(id==="account")renderSettings();
-}
-document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>showPage(b.dataset.page));
+  /* ============================================================
+     COMPLETE BLACK AND WHITE DESIGN
+  ============================================================ */
 
-/* LIVE FORECAST */
-let data=null,requestId=0;
-const cache=new Map();
-async function fetchJSON(url){
-const controller=new AbortController();
-const timer=setTimeout(()=>controller.abort(),15000);
-try{
-const r=await fetch(url,{signal:controller.signal});
-if(!r.ok)throw Error("HTTP "+r.status);
-return await r.json();
-}finally{clearTimeout(timer)}
-}
-async function getForecast(s){
-const cached=cache.get(s.id);
-if(cached&&Date.now()-cached.at<900000)return cached.value;
-const marine=new URLSearchParams({
-latitude:s.lat,longitude:s.lon,
-hourly:"wave_height,wave_period,swell_wave_height,swell_wave_period,swell_wave_direction,sea_surface_temperature",
-timezone:"America/Los_Angeles",forecast_days:14
-});
-const weather=new URLSearchParams({
-latitude:s.lat,longitude:s.lon,
-hourly:"temperature_2m,wind_speed_10m,wind_direction_10m,weather_code",
-daily:"sunrise,sunset,weather_code",
-timezone:"America/Los_Angeles",forecast_days:14
-});
-const result=await Promise.allSettled([
-fetchJSON("https://marine-api.open-meteo.com/v1/marine?"+marine),
-fetchJSON("https://api.open-meteo.com/v1/forecast?"+weather)
-]);
-const value={
-marine:result[0].status==="fulfilled"?result[0].value:null,
-weather:result[1].status==="fulfilled"?result[1].value:null
-};
-if(!value.marine&&!value.weather)throw Error("Forecast services unavailable");
-cache.set(s.id,{at:Date.now(),value});
-return value;
-}
-function currentIndex(times){
-if(!times?.length)return 0;
-const now=Date.now();
-let best=0,dist=Infinity;
-times.forEach((t,i)=>{
-const d=Math.abs(new Date(t).getTime()-now);
-if(d<dist){best=i;dist=d}
-});
-return best;
-}
-function rating(wave,wind){
-if(!num(wave))return {text:"No wave model",score:null};
-const p=state.profile;
-const height=ft(wave);
-const target=(Number(p.min)+Number(p.max))/2;
-const half=Math.max(1,(Number(p.max)-Number(p.min))/2);
-let score=100-Math.abs(height-target)/half*27;
-if(num(wind)){
-const limit=p.wind==="low"?10:p.wind==="high"?30:20;
-score-=Math.max(0,wind-limit)*1.3;
-}
-if(p.skill==="beginner"&&height>4)score-=Math.min(35,(height-4)*9);
-score=clamp(Math.round(score),0,100);
-return {score,text:score>=80?"Great match":score>=60?"Good match":score>=40?"Fair match":"Low match"};
-}
-function makeBars(id,values,labels,formatter,infoId){
-const svg=$(id);svg.innerHTML="";
-const valid=values.filter(num);
-if(!valid.length){$(infoId).textContent="Data unavailable";return}
-const max=Math.max(1,...valid);
-const count=values.length;
-const gap=2,width=650/count;
-let bars="";
-values.forEach((v,i)=>{
-const x=25+i*width;
-const h=num(v)?Math.max(3,v/max*133):2;
-bars+=`<rect data-i="${i}" x="${x}" y="${160-h}" width="${Math.max(2,width-gap)}" height="${h}" rx="2" fill="${i===0?"#3478ed":"#91b5ef"}"/>`;
-});
-svg.innerHTML=`<line x1="25" y1="160" x2="680" y2="160" stroke="#cbd7e6"/>${bars}<text x="25" y="181" font-size="11" fill="#8191a5">Now</text><text x="680" y="181" text-anchor="end" font-size="11" fill="#8191a5">${count} hours</text>`;
-svg.querySelectorAll("rect").forEach(rect=>{
-rect.style.cursor="pointer";
-rect.onclick=()=>{
-svg.querySelectorAll("rect").forEach(r=>r.setAttribute("fill","#91b5ef"));
-rect.setAttribute("fill","#3478ed");
-const i=Number(rect.dataset.i);
-$(infoId).textContent=(labels[i]||"Hour "+i)+" · "+formatter(values[i]);
-};
-});
-$(infoId).textContent=(labels[0]||"Now")+" · "+formatter(values[0]);
-}
-function renderHome(){
-$("homeSpot").textContent=spot().name;
-$("topSpot").textContent=spot().name;
-$("favoriteMain").textContent=state.favorites.includes(state.spot)?"★ Favorited":"☆ Favorite";
-const m=data?.marine?.hourly||{};
-const w=data?.weather?.hourly||{};
-const times=m.time||w.time||[];
-const i=currentIndex(times);
-const time=times[i];
-const wi=w.time?.indexOf(time)>=0?w.time.indexOf(time):currentIndex(w.time);
-const wave=m.wave_height?.[i];
-const wind=w.wind_speed_10m?.[wi];
-const score=rating(wave,wind);
-$("surfRating").textContent=score.score===null?score.text:score.text+" · "+score.score+"/100";
-$("forecastStatus").textContent="Modeled offshore conditions · "+(time||"Latest available");
-$("waveNow").textContent=waveText(wave);
-$("windNow").textContent=windText(wind);
-$("waterNow").textContent=tempText(m.sea_surface_temperature?.[i]);
-$("periodNow").textContent=num(m.swell_wave_period?.[i])?fmt(m.swell_wave_period[i],1)+"s":"—";
-$("airNow").textContent=tempText(w.temperature_2m?.[wi]);
-$("boardNow").textContent=state.profile.board==="midlength"?"Mid-length":state.profile.board==="longboard"?"Longboard":"Shortboard";
-$("windDirection").textContent=direction(w.wind_direction_10m?.[wi]);
-$("swellDirection").textContent=direction(m.swell_wave_direction?.[i]);
-$("wavePeriod").textContent=num(m.wave_period?.[i])?fmt(m.wave_period[i],1)+"s":"—";
-$("sunrise").textContent=timeText(data?.weather?.daily?.sunrise?.[0]);
-$("sunset").textContent=timeText(data?.weather?.daily?.sunset?.[0]);
-const code=w.weather_code?.[wi];
-$("weatherNow").textContent=code==null?"—":code<=1?"Clear":code<=3?"Cloudy":code<=67?"Rain / clouds":"Variable";
-makeBars("waveChart",(m.wave_height||[]).slice(i,i+48),(m.time||[]).slice(i,i+48),waveText,"waveInfo");
-makeBars("windChart",(w.wind_speed_10m||[]).slice(wi,wi+48),(w.time||[]).slice(wi,wi+48),windText,"windInfo");
-renderDays();
-}
-function renderDays(){
-const m=data?.marine?.hourly||{};
-const w=data?.weather?.hourly||{};
-const days=[];
-const times=m.time||w.time||[];
-const today=times[0]?.slice(0,10);
-if(!today){$("forecastDays").textContent="Forecast unavailable";return}
-for(let d=0;d<14;d++){
-const date=new Date(today+"T12:00:00");
-date.setDate(date.getDate()+d);
-const key=dateLocal(date);
-const waves=(m.time||[]).map((t,i)=>t.startsWith(key)?m.wave_height[i]:null).filter(num);
-const winds=(w.time||[]).map((t,i)=>t.startsWith(key)?w.wind_speed_10m[i]:null).filter(num);
-days.push({date:key,wave:mean(waves),wind:mean(winds)});
-}
-$("forecastDays").innerHTML=days.map(d=>`
-<div class="day">
-<small>${new Date(d.date+"T12:00:00").toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"})}</small>
-<strong>${waveText(d.wave)}</strong>
-<small>${windText(d.wind)}</small>
-<div style="margin-top:9px"><span class="pill">${rating(d.wave,d.wind).text}</span></div>
-</div>`).join("");
-}
-async function selectSpot(id){
-const s=SPOTS.find(x=>x.id===id);
-if(!s)return;
-state.spot=id;save();
-showPage("home");
-$("homeSpot").textContent=s.name;
-$("forecastStatus").textContent="Loading forecast...";
-const request=++requestId;
-try{
-const result=await getForecast(s);
-if(request!==requestId)return;
-data=result;renderHome();loadTide();
-}catch(e){
-if(request!==requestId)return;
-data=null;
-$("forecastStatus").textContent="Could not load forecast: "+e.message;
-$("surfRating").textContent="Unavailable";
-["waveNow","windNow","waterNow","periodNow","airNow"].forEach(id=>$(id).textContent="—");
-$("forecastDays").textContent="No forecast data available.";
-}
-}
-$("personalizeSpot").onclick=()=>showPage("personalize");
-$("favoriteMain").onclick=()=>{toggleFavorite(state.spot);renderHome()};
+  const css = document.createElement("style");
 
-/* TIDES */
-async function loadTide(){
-const date=new Date();
-const start=dateLocal(date).replaceAll("-","");
-const endDate=new Date(date.getTime()+2*86400000);
-const end=dateLocal(endDate).replaceAll("-","");
-const params=new URLSearchParams({
-begin_date:start,end_date:end,station:"9410840",
-product:"predictions",datum:"MLLW",time_zone:"lst_ldt",
-units:"english",interval:"h",format:"json",application:"SWELL"
-});
-try{
-const r=await fetchJSON("https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?"+params);
-const values=(r.predictions||[]).slice(0,48).map(x=>Number(x.v));
-if(values.length<3)throw Error("No predictions");
-const min=Math.min(...values),max=Math.max(...values),span=Math.max(.1,max-min);
-let path="";
-values.forEach((v,i)=>{
-const x=20+i*660/(values.length-1);
-const y=155-(v-min)/span*120;
-path+=(i?"L":"M")+x.toFixed(1)+" "+y.toFixed(1)+" ";
-});
-$("tideChart").innerHTML=`<line x1="20" y1="160" x2="680" y2="160" stroke="#cbd7e6"/><path d="${path}" fill="none" stroke="#3478ed" stroke-width="3"/><text x="20" y="181" fill="#8191a5" font-size="12">Now</text><text x="680" y="181" text-anchor="end" fill="#8191a5" font-size="12">48h</text>`;
-$("tideStatus").textContent="Santa Monica NOAA reference station · Predicted tide";
-$("tideInfo").textContent="Range: "+fmt(min,1)+" to "+fmt(max,1)+" ft (MLLW)";
-}catch(e){
-$("tideStatus").textContent="Tide data unavailable.";
-$("tideChart").innerHTML="";
-}
-}
+  css.textContent = `
+    :root {
+      --bg: #f6f6f6 !important;
+      --card: #ffffff !important;
+      --ink: #111111 !important;
+      --muted: #777777 !important;
+      --line: #e5e5e5 !important;
+      --blue: #111111 !important;
+      --teal: #555555 !important;
+      --shadow: 0 5px 24px #00000008 !important;
+    }
 
-/* EXPLORE MAP */
-let map=null,markers=[],heatLayer=null;
-function initMap(){
-if(map)return;
-if(typeof L==="undefined"){
-$("map").textContent="Map library unavailable. Surf spot list still works.";
-return;
-}
-map=L.map("map",{zoomControl:true}).setView([33.94,-118.55],10);
-L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",{
-attribution:"© OpenStreetMap © CARTO",maxZoom:19
-}).addTo(map);
-SPOTS.forEach(s=>{
-const marker=L.marker([s.lat,s.lon]).addTo(map);
-const box=document.createElement("div");
-const title=document.createElement("strong");
-title.textContent=s.name;
-const button=document.createElement("button");
-button.className="btn primary";
-button.textContent="View forecast";
-button.onclick=()=>selectSpot(s.id);
-box.append(title,document.createElement("br"),button);
-marker.bindPopup(box);
-markers.push(marker);
-});
-loadHeat();
-}
-async function loadHeat(){
-if(!map||typeof L==="undefined")return;
-if(heatLayer)map.removeLayer(heatLayer);
-heatLayer=L.layerGroup().addTo(map);
-const samples=[
-[33.88,-118.47],[33.97,-118.55],[34.04,-118.72],
-[34.03,-118.88],[33.82,-118.46],[34.10,-118.99]
-];
-const results=await Promise.allSettled(samples.map(async ([lat,lon])=>{
-const q=new URLSearchParams({
-latitude:lat,longitude:lon,
-current:"wave_height",timezone:"America/Los_Angeles"
-});
-const d=await fetchJSON("https://marine-api.open-meteo.com/v1/marine?"+q);
-return {lat,lon,height:d.current?.wave_height};
-}));
-results.forEach(r=>{
-if(r.status!=="fulfilled"||!num(r.value.height))return;
-const s=r.value;
-const color=s.height<.6?"#86d7e8":s.height<1.2?"#3478ed":s.height<2?"#754cc9":"#cf497a";
-L.circle([s.lat,s.lon],{
-radius:13000,stroke:false,fillColor:color,fillOpacity:.22,
-interactive:false
-}).addTo(heatLayer);
-});
-}
-$("mapPlain").onclick=()=>{
-if(map&&heatLayer)map.removeLayer(heatLayer);
-$("mapPlain").classList.add("selected");
-$("mapWaves").classList.remove("selected");
-};
-$("mapWaves").onclick=()=>{
-if(map&&heatLayer)heatLayer.addTo(map);
-$("mapWaves").classList.add("selected");
-$("mapPlain").classList.remove("selected");
-};
-function toggleFavorite(id){
-state.favorites=state.favorites.includes(id)
-?state.favorites.filter(x=>x!==id)
-:[...state.favorites,id];
-save();renderSpots();
-}
-function renderSpots(){
-const query=$("spotSearch").value.toLowerCase();
-const filtered=SPOTS.filter(s=>s.name.toLowerCase().includes(query));
-$("spotList").innerHTML=filtered.map(s=>`
-<div class="spot">
-<div class="row between"><strong>${esc(s.name)}</strong>
-<span class="pill">${state.favorites.includes(s.id)?"★ Favorite":"Surf spot"}</span></div>
-<div class="row" style="margin-top:10px">
-<button class="btn primary" data-view="${s.id}">View Forecast</button>
-<button class="btn" data-fav="${s.id}">${state.favorites.includes(s.id)?"★":"☆"} Save</button>
-<button class="btn" data-personal="${s.id}">Personalize</button>
-</div></div>`).join("");
-$("favoritesList").innerHTML=state.favorites.map(id=>{
-const s=SPOTS.find(x=>x.id===id);
-return s?`<div class="spot"><strong>${esc(s.name)}</strong> <button class="btn" data-view="${s.id}">Open</button></div>`:"";
-}).join("")||'<p class="muted">No favorites yet.</p>';
-document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>selectSpot(b.dataset.view));
-document.querySelectorAll("[data-fav]").forEach(b=>b.onclick=()=>toggleFavorite(b.dataset.fav));
-document.querySelectorAll("[data-personal]").forEach(b=>b.onclick=()=>{
-state.spot=b.dataset.personal;save();showPage("personalize");
-});
-}
-$("spotSearch").oninput=renderSpots;
+    body {
+      background: var(--bg) !important;
+      color: var(--ink) !important;
+    }
 
-/* SESSION TRACKER */
-let calendarMonth=new Date();
-$("sessionDate").value=dateLocal(new Date());
-$("sessionSpot").innerHTML=SPOTS.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join("");
-$("sessionSpot").value=state.spot;
-$("previousMonth").onclick=()=>{calendarMonth.setMonth(calendarMonth.getMonth()-1);renderSessions()};
-$("nextMonth").onclick=()=>{calendarMonth.setMonth(calendarMonth.getMonth()+1);renderSessions()};
-function renderSessions(){
-const y=calendarMonth.getFullYear(),m=calendarMonth.getMonth();
-$("calendarTitle").textContent=calendarMonth.toLocaleDateString("en-US",{month:"long",year:"numeric"});
-const first=new Date(y,m,1).getDay();
-const count=new Date(y,m+1,0).getDate();
-let html=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(d=>`<div class="muted" style="text-align:center">${d}</div>`).join("");
-for(let i=0;i<first;i++)html+='<div class="calday empty"></div>';
-for(let d=1;d<=count;d++){
-const key=dateLocal(new Date(y,m,d));
-const matches=state.sessions.filter(s=>s.date===key);
-html+=`<div class="calday ${matches.length?"surfed":""}">${d}${matches.length?`<div style="font-size:10px">● ${matches.length}</div>`:""}</div>`;
-}
-$("calendar").innerHTML=html;
-const month=state.sessions.filter(s=>{
-const d=new Date(s.date+"T12:00:00");
-return d.getFullYear()===y&&d.getMonth()===m;
-});
-$("sessionCount").textContent=month.length;
-const minutes=month.reduce((a,s)=>a+(s.minutes||0),0);
-$("sessionHours").textContent=fmt(minutes/60,1)+"h";
-$("sessionHistory").innerHTML=[...state.sessions].sort((a,b)=>b.date.localeCompare(a.date)).map(s=>{
-const name=SPOTS.find(x=>x.id===s.spot)?.name||s.spot;
-return `<div class="spot"><div class="row between"><strong>${esc(name)}</strong><small>${s.date}</small></div><p class="muted">${s.minutes} minutes · ${s.waves} waves · ${esc(s.notes||"")}</p><button class="btn" data-delete="${s.id}">Delete</button></div>`;
-}).join("")||'<p class="muted">No sessions logged yet.</p>';
-document.querySelectorAll("[data-delete]").forEach(b=>b.onclick=()=>{
-state.sessions=state.sessions.filter(s=>String(s.id)!==b.dataset.delete);
-save();renderSessions();
-});
-}
-$("saveSession").onclick=()=>{
-const date=$("sessionDate").value;
-const start=$("paddleIn").value,end=$("paddleOut").value;
-if(!date||!start||!end){$("sessionMessage").textContent="Enter a date and both times.";return}
-const [sh,sm]=start.split(":").map(Number),[eh,em]=end.split(":").map(Number);
-let minutes=(eh*60+em)-(sh*60+sm);
-if(minutes<0)minutes+=1440;
-if(minutes===0){$("sessionMessage").textContent="Paddle-out must be later than paddle-in.";return}
-state.sessions.push({
-id:Date.now(),date,spot:$("sessionSpot").value,
-minutes,waves:Math.max(0,Number($("wavesCaught").value)||0),
-notes:$("sessionNotes").value
-});
-save();renderSessions();
-$("sessionMessage").textContent="Session saved!";
-};
+    .logo {
+      font-weight: 950;
+      letter-spacing: -2px;
+    }
 
-/* PERSONALIZATION */
-const QUESTIONS=[
-["skill","Surfing ability",["beginner","intermediate","advanced"]],
-["min","Minimum preferred wave height (ft)",["1","2","3","4","5","6"]],
-["max","Maximum preferred wave height (ft)",["3","4","5","6","8","10"]],
-["wind","Wind tolerance",["low","moderate","high"]],
-["waveType","Favorite wave shape",["mellow","mixed","steep"]],
-["power","Preferred wave power",["gentle","medium","powerful"]],
-["period","Preferred swell period",["short","medium","long"]],
-["tide","Preferred tide",["low","mid","high","any"]],
-["time","Favorite surf time",["sunrise","morning","afternoon","sunset"]],
-["crowds","Crowd preference",["quiet","any"]],
-["goal","Main surfing goal",["progress","fun","performance"]],
-["turns","Favorite maneuvers",["cruising","carving","snaps"]],
-["consistency","Wave consistency",["steady","occasional sets","any"]],
-["conditions","Preferred conditions",["clean","mixed","any"]],
-["confidence","Comfort level",["cautious","moderate","confident"]]
-];
-function renderQuiz(){
-document.querySelectorAll(".board").forEach(b=>b.classList.toggle("selected",b.dataset.board===state.profile.board));
-$("quiz").innerHTML=QUESTIONS.map(([key,label,options])=>`
-<label>${esc(label)}</label>
-<select data-question="${key}">
-${options.map(v=>`<option value="${esc(v)}" ${String(state.profile[key]??"")===v?"selected":""}>${esc(v.charAt(0).toUpperCase()+v.slice(1))}</option>`).join("")}
-</select>`).join("");
-}
-document.querySelectorAll(".board").forEach(b=>b.onclick=()=>{
-state.profile.board=b.dataset.board;
-document.querySelectorAll(".board").forEach(x=>x.classList.toggle("selected",x===b));
-});
-$("saveProfile").onclick=()=>{
-document.querySelectorAll("[data-question]").forEach(el=>state.profile[el.dataset.question]=el.value);
-if(Number(state.profile.min)>Number(state.profile.max)){
-$("profileMessage").textContent="Maximum wave height must be at least the minimum.";
-return;
-}
-save();$("profileMessage").textContent="Personalization saved!";
-if(data)renderHome();
-};
+    .logo b {
+      color: #111 !important;
+    }
 
-/* ACCOUNT */
-function settingRow(label,key,options,target){
-const row=document.createElement("div");
-row.className="setting";
-const title=document.createElement("strong");title.textContent=label;
-const select=document.createElement("select");
-options.forEach(([value,text])=>{
-const o=document.createElement("option");
-o.value=value;o.textContent=text;
-select.append(o);
-});
-select.value=state.settings[key];
-select.onchange=()=>{
-state.settings[key]=select.value;
-save();applyTheme();
-if(data)renderHome();
-};
-row.append(title,select);$(target).append(row);
-}
-function renderSettings(){
-$("displayName").value=state.settings.name;
-$("unitSettings").innerHTML="";
-$("appearanceSettings").innerHTML="";
-settingRow("Surf & swell height","wave",[["ft","Feet"],["m","Meters"]],"unitSettings");
-settingRow("Wind speed","wind",[["kts","Knots"],["mph","MPH"],["kmh","KM/H"]],"unitSettings");
-settingRow("Temperature","temp",[["F","Fahrenheit"],["C","Celsius"]],"unitSettings");
-settingRow("Tide height","tide",[["ft","Feet"],["m","Meters"]],"unitSettings");
-settingRow("Appearance","theme",[["light","Light"],["dark","Dark"]],"appearanceSettings");
-settingRow("Surf rating palette","rating",[["ocean","Ocean"],["classic","Classic"]],"appearanceSettings");
-}
-function applyTheme(){document.body.classList.toggle("dark",state.settings.theme==="dark")}
-$("saveAccount").onclick=()=>{
-state.settings.name=$("displayName").value.trim();save();
-alert("Profile saved on this device.");
-};
-$("locationButton").onclick=()=>{
-if(!navigator.geolocation){$("locationStatus").textContent="Location unavailable.";return}
-$("locationStatus").textContent="Requesting location...";
-navigator.geolocation.getCurrentPosition(pos=>{
-$("locationStatus").textContent="Location enabled for map centering.";
-showPage("explore");
-map?.setView([pos.coords.latitude,pos.coords.longitude],11);
-},err=>{
-$("locationStatus").textContent="Location unavailable or permission denied.";
-},{timeout:10000});
-};
-$("exportData").onclick=()=>{
-const blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"});
-const url=URL.createObjectURL(blob);
-const a=document.createElement("a");
-a.href=url;a.download="swell-data.json";a.click();
-setTimeout(()=>URL.revokeObjectURL(url),1000);
-};
-$("deleteData").onclick=()=>{
-if(!confirm("Delete saved SWELL sessions and preferences from this browser?"))return;
-localStorage.removeItem("swell_v3");
-location.reload();
-};
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      box-shadow: var(--shadow);
+    }
 
-/* AI SURF TECHNIQUE */
-let videoURL=null,aiBusy=false,poseModel=null;
-const video=$("videoPreview");
-$("surfVideo").onchange=()=>{
-const file=$("surfVideo").files?.[0];
-if(videoURL){URL.revokeObjectURL(videoURL);videoURL=null}
-video.pause();video.removeAttribute("src");video.load();video.style.display="none";
-if(!file){$("analyzeVideo").disabled=true;return}
-$("videoFileStatus").textContent=file.name+" · "+fmt(file.size/1048576,1)+" MB";
-if(file.size>150*1048576){
-$("aiStatus").textContent="Choose a shorter clip under 150 MB for mobile analysis.";
-$("analyzeVideo").disabled=true;return;
-}
-$("analyzeVideo").disabled=false;
-$("aiStatus").textContent="Ready. Press Analyze Technique.";
-$("aiFeedback").innerHTML='<div class="tip">Waiting for analysis.</div>';
-};
-$("slowVideo").onclick=()=>{video.playbackRate=.5;video.play()};
-async function waitMetadata(){
-if(video.readyState>=1&&num(video.duration))return;
-await new Promise((resolve,reject)=>{
-const timer=setTimeout(()=>{cleanup();reject(Error("Video loading timed out"))},12000);
-function cleanup(){clearTimeout(timer);video.removeEventListener("loadedmetadata",ok);video.removeEventListener("error",bad)}
-function ok(){cleanup();resolve()}
-function bad(){cleanup();reject(Error("Video format not supported"))}
-video.addEventListener("loadedmetadata",ok);
-video.addEventListener("error",bad);
-});
-}
-async function seekVideo(t){
-if(Math.abs(video.currentTime-t)<.02&&video.readyState>=2)return;
-await new Promise((resolve,reject)=>{
-const timer=setTimeout(()=>{cleanup();reject(Error("Frame timed out"))},8000);
-function cleanup(){clearTimeout(timer);video.removeEventListener("seeked",ok);video.removeEventListener("error",bad)}
-function ok(){cleanup();resolve()}
-function bad(){cleanup();reject(Error("Cannot read video frame"))}
-video.addEventListener("seeked",ok);
-video.addEventListener("error",bad);
-video.currentTime=t;
-});
-}
-async function getPoseModel(){
-if(poseModel)return poseModel;
-const mp=await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22/+esm");
-const vision=await mp.FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22/wasm");
-poseModel=await mp.PoseLandmarker.createFromOptions(vision,{
-baseOptions:{
-modelAssetPath:"https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task",
-delegate:"CPU"
-},
-runningMode:"VIDEO",numPoses:1
-});
-return poseModel;
-}
-function poseAngle(a,b,c){
-const ux=a.x-b.x,uy=a.y-b.y,vx=c.x-b.x,vy=c.y-b.y;
-const mag=Math.hypot(ux,uy)*Math.hypot(vx,vy);
-return mag?Math.acos(clamp((ux*vx+uy*vy)/mag,-1,1))*180/Math.PI:null;
-}
-function visible(p){return p&&(p.visibility??1)>.5}
-function addTip(title,body){
-const d=document.createElement("div");d.className="tip";
-const h=document.createElement("strong");h.textContent=title;
-d.append(h,document.createTextNode(body));$("aiFeedback").append(d);
-}
-$("analyzeVideo").onclick=async()=>{
-if(aiBusy)return;
-const file=$("surfVideo").files?.[0];
-if(!file)return;
-aiBusy=true;$("analyzeVideo").disabled=true;
-$("aiProgress").style.width="2%";
-$("aiStatus").textContent="Preparing video...";
-$("aiFeedback").innerHTML="";
-$("aiMoments").innerHTML="";
-try{
-if(videoURL)URL.revokeObjectURL(videoURL);
-videoURL=URL.createObjectURL(file);
-video.preload="metadata";video.src=videoURL;
-video.style.display="block";
-await waitMetadata();
-video.pause();
-$("aiStatus").textContent="Loading body tracking AI...";
-const model=await getPoseModel();
-const canvas=document.createElement("canvas");
-canvas.width=Math.min(320,video.videoWidth);
-canvas.height=Math.max(1,Math.round(canvas.width*video.videoHeight/video.videoWidth));
-const ctx=canvas.getContext("2d");
-const total=Math.min(18,Math.max(5,Math.ceil(video.duration/2)));
-const samples=[];
-let lastStamp=-1;
-for(let i=0;i<total;i++){
-const t=Math.min(Math.max(.05,video.duration-.1),.05+i*Math.max(0,video.duration-.2)/Math.max(1,total-1));
-await seekVideo(t);
-ctx.drawImage(video,0,0,canvas.width,canvas.height);
-const stamp=Math.max(lastStamp+1,Math.round(t*1000));
-lastStamp=stamp;
-const result=model.detectForVideo(canvas,stamp);
-const p=result.landmarks?.[0];
-if(p){
-const knees=[];
-if([23,25,27].every(j=>visible(p[j])))knees.push(poseAngle(p[23],p[25],p[27]));
-if([24,26,28].every(j=>visible(p[j])))knees.push(poseAngle(p[24],p[26],p[28]));
-let lean=null;
-if([11,12,23,24].every(j=>visible(p[j]))){
-const sx=(p[11].x+p[12].x)/2,sy=(p[11].y+p[12].y)/2;
-const hx=(p[23].x+p[24].x)/2,hy=(p[23].y+p[24].y)/2;
-lean=Math.atan2(Math.abs(sx-hx),Math.abs(sy-hy))*180/Math.PI;
-}
-samples.push({t,knee:mean(knees),lean});
-}
-$("aiProgress").style.width=Math.round((i+1)/total*100)+"%";
-$("aiStatus").textContent="Analyzing frame "+(i+1)+" of "+total;
-await new Promise(r=>setTimeout(r,0));
-}
-const knee=mean(samples.map(x=>x.knee));
-const lean=mean(samples.map(x=>x.lean));
-if(samples.length<3){
-addTip("Not enough body detail","Try a closer clip where your full body is clearly visible.");
-}else{
-addTip("Pose detection",samples.length+" of "+total+" frames contained a detected body pose.");
-if(num(knee)){
-addTip("Knee positioning","Average detected knee angle: "+fmt(knee)+"°. "+(knee>155?"Your legs appear fairly extended. Review whether more controlled knee flexion helps your stance.":"Review how your knee bend changes through turns and transitions."));
-}
-if(num(lean)){
-addTip("Upper-body positioning","Average apparent torso lean: "+fmt(lean)+"°. Check whether your upper-body movement is deliberate and balanced.");
-}
-addTip("Your next practice goal","Replay one transition at half speed and focus on smooth, controlled movement.");
-samples.filter((_,i)=>i%Math.max(1,Math.floor(samples.length/6))===0).forEach(s=>{
-const b=document.createElement("button");b.className="btn";b.textContent=fmt(s.t,1)+"s";
-b.onclick=async()=>{video.pause();await seekVideo(s.t);video.scrollIntoView({behavior:"smooth",block:"center"})};
-$("aiMoments").append(b);
-});
-}
-$("slowVideo").disabled=false;
-$("aiStatus").textContent="Analysis complete.";
-}catch(e){
-$("aiStatus").textContent="Analysis failed: "+e.message;
-addTip("Try another clip","Use a short MP4/H.264 video. If the AI library fails to load, check your internet connection.");
-}finally{
-aiBusy=false;$("analyzeVideo").disabled=false;
-}
-};
+    .hero {
+      background: linear-gradient(
+        135deg,
+        #ffffff,
+        #ededed
+      ) !important;
+    }
 
-/* STARTUP */
-applyTheme();
-renderQuiz();
-renderSettings();
-renderSessions();
-renderSpots();
-selectSpot(state.spot);
-</script>
-</body>
-</html>
+    .eyebrow {
+      color: #555 !important;
+    }
 
+    .pill {
+      background: #eeeeee !important;
+      color: #111 !important;
+      border: 1px solid #e0e0e0;
+    }
+
+    .btn {
+      background: #f2f2f2;
+      border-color: #dedede;
+      color: #111;
+    }
+
+    .btn.primary {
+      background: #111 !important;
+      border-color: #111 !important;
+      color: white !important;
+    }
+
+    .btn.selected {
+      background: #222 !important;
+      color: white !important;
+      border-color: #222 !important;
+    }
+
+    .stat {
+      background: #f4f4f4 !important;
+    }
+
+    .day {
+      background: #fafafa !important;
+    }
+
+    .day strong {
+      color: #111;
+    }
+
+    .tip {
+      background: #f5f5f5 !important;
+      border-left: 3px solid #111 !important;
+    }
+
+    .progress {
+      background: #e4e4e4;
+    }
+
+    .progress div {
+      background: #111 !important;
+    }
+
+    .board.selected {
+      border-color: #111 !important;
+      background: #eeeeee !important;
+    }
+
+    .shape {
+      background: linear-gradient(
+        90deg,
+        #cccccc,
+        #ffffff,
+        #aaaaaa
+      ) !important;
+      border: 2px solid #111 !important;
+    }
+
+    nav {
+      background: #ffffff !important;
+      border: 1px solid #dedede;
+    }
+
+    nav button {
+      color: #777 !important;
+    }
+
+    nav button.active {
+      background: #111 !important;
+      color: #fff !important;
+    }
+
+    .calday.surfed {
+      background: #dedede !important;
+      border-color: #777 !important;
+    }
+
+    .swell2-feature {
+      border: 1px solid #e5e5e5;
+      background: white;
+      border-radius: 20px;
+      padding: 19px;
+      margin: 14px 0;
+    }
+
+    .swell2-dark {
+      background: #111;
+      color: white;
+      border: 1px solid #111;
+    }
+
+    .swell2-dark .muted {
+      color: #aaa !important;
+    }
+
+    .swell2-dark .eyebrow {
+      color: #aaa !important;
+    }
+
+    .swell2-dark h2,
+    .swell2-dark h3 {
+      color: #fff;
+    }
+
+    .swell2-dark .btn {
+      background: #fff !important;
+      color: #111 !important;
+      border-color: #fff !important;
+    }
+
+    .swell2-window {
+      padding: 15px 0;
+      border-bottom: 1px solid #e5e5e5;
+    }
+
+    .swell2-window:last-child {
+      border-bottom: 0;
+    }
+
+    .swell2-window-title {
+      font-size: 17px;
+      font-weight: 850;
+      letter-spacing: -.4px;
+    }
+
+    .swell2-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 9px;
+      margin: 15px 0;
+    }
+
+    .swell2-metric {
+      padding: 12px;
+      background: #f5f5f5;
+      border-radius: 12px;
+    }
+
+    .swell2-metric small {
+      display: block;
+      font-size: 10px;
+      color: #777;
+    }
+
+    .swell2-metric strong {
+      display: block;
+      margin-top: 6px;
+      font-size: 17px;
+    }
+
+    .swell2-dark .swell2-metric {
+      background: #292929;
+    }
+
+    .swell2-dark .swell2-metric strong {
+      color: #fff;
+    }
+
+    .swell2-score {
+      font-size: 32px;
+      font-weight: 950;
+      letter-spacing: -1px;
+    }
+
+    .swell2-subtitle {
+      color: #777;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .swell2-schedule {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .swell2-schedule-item {
+      border: 1px solid #e5e5e5;
+      border-radius: 13px;
+      padding: 12px;
+    }
+
+    .swell2-schedule-item label {
+      margin: 0 0 8px;
+    }
+
+    .swell2-schedule-item input {
+      margin-top: 5px;
+      padding: 8px;
+    }
+
+    .swell2-goal {
+      background: #f4f4f4;
+      padding: 13px;
+      border-radius: 12px;
+      margin: 8px 0;
+      font-size: 13px;
+    }
+
+    .swell2-confidence {
+      height: 6px;
+      border-radius: 20px;
+      background: #e5e5e5;
+      overflow: hidden;
+      margin: 10px 0;
+    }
+
+    .swell2-confidence div {
+      height: 100%;
+      background: #111;
+      border-radius: 20px;
+    }
+
+    body.dark {
+      --bg: #0e0e0e !important;
+      --card: #191919 !important;
+      --ink: #f5f5f5 !important;
+      --muted: #aaa !important;
+      --line: #353535 !important;
+    }
+
+    body.dark .swell2-feature {
+      background: #191919;
+      border-color: #353535;
+      color: #fff;
+    }
+
+    body.dark .swell2-metric,
+    body.dark .swell2-goal {
+      background: #292929;
+    }
+
+    body.dark .swell2-metric strong,
+    body.dark .swell2-window-title {
+      color: #fff;
+    }
+
+    body.dark .swell2-schedule-item {
+      border-color: #353535;
+    }
+
+    body.dark .swell2-dark {
+      background: #080808;
+    }
+
+    @media(max-width: 480px) {
+      .swell2-schedule {
+        grid-template-columns: 1fr;
+      }
+
+      .swell2-metric {
+        padding: 10px;
+      }
+
+      .swell2-metric strong {
+        font-size: 15px;
+      }
+
+      .swell2-score {
+        font-size: 28px;
+      }
+    }
+  `;
+
+  document.head.appendChild(css);
+
+  /* ============================================================
+     PAGE STRUCTURE
+  ============================================================ */
+
+  function createElement(tag, className, html) {
+    const el = document.createElement(tag);
+    if (className) el.className = className;
+    if (html !== undefined) el.innerHTML = html;
+    return el;
+  }
+
+  const homePage = document.getElementById("home");
+  const personalizePage = document.getElementById("personalize");
+
+  if (!homePage || !personalizePage) {
+    console.error("SWELL 2.0: Required pages missing");
+    return;
+  }
+
+  const hero = createElement(
+    "div",
+    "swell2-feature swell2-dark",
+    `
+      <div class="eyebrow">YOUR PERSONAL SURF INTELLIGENCE</div>
+      <h2 style="font-size:25px;margin:12px 0">
+        Your next great session.
+      </h2>
+
+      <div id="swell2BestWindow">
+        <p class="muted">Checking your surf forecast...</p>
+      </div>
+
+      <button class="btn" id="swell2Refresh">
+        Refresh recommendations
+      </button>
+    `
+  );
+
+  const weekly = createElement(
+    "div",
+    "swell2-feature",
+    `
+      <div class="row between">
+        <h2>Your surf week</h2>
+        <span class="pill">PERSONALIZED</span>
+      </div>
+
+      <p class="swell2-subtitle">
+        Your best upcoming surf windows, ranked using your
+        forecast, surfing ability, board, and availability.
+      </p>
+
+      <div id="swell2WeeklyResults">
+        Loading your personalized surf week...
+      </div>
+    `
+  );
+
+  const coaching = createElement(
+    "div",
+    "swell2-feature",
+    `
+      <div class="row between">
+        <h2>Your coaching plan</h2>
+        <span class="pill">AI COACH</span>
+      </div>
+
+      <p class="swell2-subtitle">
+        Practice goals based on your saved preferences
+        and any usable video analysis.
+      </p>
+
+      <div id="swell2CoachingGoals"></div>
+
+      <button class="btn" id="swell2OpenCoach">
+        Analyze surfing footage
+      </button>
+    `
+  );
+
+  const schedule = createElement(
+    "div",
+    "swell2-feature",
+    `
+      <div class="row between">
+        <h2>Your weekly availability</h2>
+        <span class="pill">SMART SCHEDULING</span>
+      </div>
+
+      <p class="swell2-subtitle">
+        Tell SWELL when you're free. Surf windows outside
+        these hours will not be recommended.
+      </p>
+
+      <div id="swell2ScheduleInputs"
+           class="swell2-schedule"></div>
+
+      <label for="swell2Duration">
+        Preferred session duration
+      </label>
+
+      <select id="swell2Duration">
+        <option value="30">30 minutes</option>
+        <option value="60">1 hour</option>
+        <option value="90">1.5 hours</option>
+        <option value="120">2 hours</option>
+      </select>
+
+      <button class="btn primary"
+              id="swell2SaveSchedule"
+              style="margin-top:15px">
+        Save availability
+      </button>
+
+      <p class="status" id="swell2ScheduleStatus"></p>
+    `
+  );
+
+  const coachingSettings = createElement(
+    "div",
+    "swell2-feature",
+    `
+      <h2>Personal coaching preferences</h2>
+
+      <label for="swell2Goal">
+        What do you want to improve?
+      </label>
+
+      <select id="swell2Goal">
+        <option value="Improve balance">
+          Balance and stability
+        </option>
+        <option value="Improve bottom turns">
+          Bottom turns
+        </option>
+        <option value="Improve top turns">
+          Top turns
+        </option>
+        <option value="Improve wave selection">
+          Wave selection
+        </option>
+        <option value="Improve pop-ups">
+          Pop-ups
+        </option>
+        <option value="Improve speed generation">
+          Speed generation
+        </option>
+        <option value="Improve carving">
+          Carving
+        </option>
+      </select>
+
+      <button class="btn primary"
+              id="swell2SaveGoal"
+              style="margin-top:12px">
+        Add coaching goal
+      </button>
+
+      <div id="swell2PersonalGoals"></div>
+    `
+  );
+
+  const homeEyebrow = homePage.querySelector(".eyebrow");
+  if (homeEyebrow) {
+    homeEyebrow.after(hero);
+  } else {
+    homePage.prepend(hero);
+  }
+
+  hero.after(weekly);
+  weekly.after(coaching);
+
+  const filmGrader = document.getElementById("surfVideo")
+    ?.closest(".card");
+
+  if (filmGrader) {
+    filmGrader.before(schedule);
+    filmGrader.before(coachingSettings);
+  } else {
+    personalizePage.append(schedule, coachingSettings);
+  }
+
+  /* ============================================================
+     AVAILABILITY EDITOR
+  ============================================================ */
+
+  function renderAvailability() {
+    const container = document.getElementById(
+      "swell2ScheduleInputs"
+    );
+
+    container.innerHTML = "";
+
+    DAY_NAMES.forEach((day, index) => {
+      const times = personal.availability[index] || [
+        "15:30", "18:00"
+      ];
+
+      const row = createElement(
+        "div",
+        "swell2-schedule-item"
+      );
+
+      const label = document.createElement("label");
+      label.textContent = day;
+
+      const start = document.createElement("input");
+      start.type = "time";
+      start.value = times[0];
+      start.dataset.day = index;
+      start.dataset.kind = "start";
+
+      const end = document.createElement("input");
+      end.type = "time";
+      end.value = times[1];
+      end.dataset.day = index;
+      end.dataset.kind = "end";
+
+      const startLabel = document.createElement("small");
+      startLabel.textContent = "Available from";
+
+      const endLabel = document.createElement("small");
+      endLabel.textContent = "Available until";
+
+      row.append(
+        label,
+        startLabel,
+        start,
+        endLabel,
+        end
+      );
+
+      container.appendChild(row);
+    });
+
+    document.getElementById("swell2Duration").value =
+      personal.preferredSessionMinutes;
+  }
+
+  function minutesFromTime(value) {
+    const parts = value.split(":").map(Number);
+    return parts[0] * 60 + parts[1];
+  }
+
+  function isAvailable(date, duration) {
+    const times = personal.availability[date.getDay()];
+
+    if (!times) return false;
+
+    const current = date.getHours() * 60 +
+      date.getMinutes();
+
+    const start = minutesFromTime(times[0]);
+    const end = minutesFromTime(times[1]);
+
+    return current >= start &&
+      current + duration <= end;
+  }
+
+  document.getElementById("swell2SaveSchedule")
+    .addEventListener("click", () => {
+      const next = {};
+
+      for (let i = 0; i < 7; i++) {
+        const start = document.querySelector(
+          `[data-day="${i}"][data-kind="start"]`
+        ).value;
+
+        const end = document.querySelector(
+          `[data-day="${i}"][data-kind="end"]`
+        ).value;
+
+        if (
+          !start ||
+          !end ||
+          minutesFromTime(start) >= minutesFromTime(end)
+        ) {
+          document.getElementById(
+            "swell2ScheduleStatus"
+          ).textContent =
+            `Check your availability for ${DAY_NAMES[i]}.`;
+          return;
+        }
+
+        next[i] = [start, end];
+      }
+
+      personal.availability = next;
+
+      personal.preferredSessionMinutes = Number(
+        document.getElementById("swell2Duration").value
+      );
+
+      savePersonal();
+      renderWeeklyPlanner();
+
+      document.getElementById(
+        "swell2ScheduleStatus"
+      ).textContent =
+        "Availability saved. Recommendations updated.";
+    });
+
+  /* ============================================================
+     PERSONALIZED SURF SCORING ENGINE
+  ============================================================ */
+
+  function clampScore(value) {
+    return Math.max(0, Math.min(100, value));
+  }
+
+  function scoreSurfWindow(waveMeters, windKmh, period) {
+    if (!Number.isFinite(waveMeters)) return null;
+
+    const profile = state.profile;
+
+    const heightFeet = waveMeters * 3.28084;
+
+    const preferredMin = Number(profile.min) || 2;
+    const preferredMax = Number(profile.max) || 5;
+
+    const center = (preferredMin + preferredMax) / 2;
+
+    const distance = Math.abs(heightFeet - center);
+
+    let score = 100;
+
+    // Wave height match
+    score -= distance * 12;
+
+    if (heightFeet < preferredMin) {
+      score -= (preferredMin - heightFeet) * 9;
+    }
+
+    if (heightFeet > preferredMax) {
+      score -= (heightFeet - preferredMax) * 13;
+    }
+
+    // Wind tolerance
+    if (Number.isFinite(windKmh)) {
+      const tolerance = profile.wind === "low"
+        ? 10
+        : profile.wind === "high"
+        ? 30
+        : 20;
+
+      score -= Math.max(
+        0,
+        windKmh - tolerance
+      ) * 1.4;
+    }
+
+    // Swell period preference
+    if (Number.isFinite(period)) {
+      if (profile.period === "long" && period >= 12) {
+        score += 5;
+      }
+
+      if (profile.period === "short" && period <= 9) {
+        score += 5;
+      }
+    }
+
+    // Beginner safety preference
+    if (
+      profile.skill === "beginner" &&
+      heightFeet > 4
+    ) {
+      score -= (heightFeet - 4) * 14;
+    }
+
+    return Math.round(clampScore(score));
+  }
+
+  function boardRecommendation(waveMeters) {
+    const feet = waveMeters * 3.28084;
+    const skill = state.profile.skill;
+
+    if (skill === "beginner") {
+      return "Stable longboard";
+    }
+
+    if (feet < 2.5) {
+      return "Longboard";
+    }
+
+    if (feet < 4) {
+      return "Mid-length";
+    }
+
+    return "Shortboard";
+  }
+
+  function scoreLabel(score) {
+    if (score >= 85) return "Excellent match";
+    if (score >= 70) return "Great match";
+    if (score >= 55) return "Good match";
+    if (score >= 40) return "Fair match";
+    return "Low match";
+  }
+
+  function formatTime(date) {
+    return date.toLocaleTimeString("en-US", {
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: true
+    });
+  }
+
+  function formatDay(date) {
+    return date.toLocaleDateString("en-US", {
+      weekday: "long",
+      month: "short",
+      day: "numeric"
+    });
+  }
+
+  function getWeatherAtTime(time, weather) {
+    const index = weather.time?.indexOf(time) ?? -1;
+
+    if (index < 0) {
+      return {
+        wind: null,
+        direction: null
+      };
+    }
+
+    return {
+      wind: weather.wind_speed_10m?.[index],
+      direction: weather.wind_direction_10m?.[index]
+    };
+  }
+
+  function getCandidates() {
+    if (!data?.marine?.hourly) return [];
+
+    const marine = data.marine.hourly;
+    const weather = data.weather?.hourly || {};
+
+    const times = marine.time || [];
+    const waves = marine.wave_height || [];
+    const periods = marine.swell_wave_period || [];
+
+    const candidates = [];
+    const now = Date.now();
+
+    times.forEach((time, index) => {
+      const date = new Date(time);
+
+      if (Number.isNaN(date.getTime())) return;
+
+      if (date.getTime() <= now) return;
+
+      if (
+        date.getTime() >
+        now + 7 * 24 * 60 * 60 * 1000
+      ) return;
+
+      if (!isAvailable(
+        date,
+        personal.preferredSessionMinutes
+      )) return;
+
+      const wave = waves[index];
+
+      if (!Number.isFinite(wave)) return;
+
+      const weatherAtTime = getWeatherAtTime(
+        time,
+        weather
+      );
+
+      const wind = weatherAtTime.wind;
+      const period = periods[index];
+
+      const score = scoreSurfWindow(
+        wave,
+        wind,
+        period
+      );
+
+      if (score === null) return;
+
+      const end = new Date(
+        date.getTime() +
+        personal.preferredSessionMinutes * 60000
+      );
+
+      // Verify that the session's hourly forecast
+      // is available, not just its starting hour.
+      const hoursNeeded = Math.ceil(
+        personal.preferredSessionMinutes / 60
+      );
+
+      let complete = true;
+
+      for (let offset = 1; offset < hoursNeeded; offset++) {
+        if (
+          !Number.isFinite(waves[index + offset]) ||
+          !times[index + offset]
+        ) {
+          complete = false;
+          break;
+        }
+      }
+
+      if (!complete) return;
+
+      candidates.push({
+        date,
+        end,
+        score,
+        wave,
+        wind,
+        period,
+        board: boardRecommendation(wave),
+        label: scoreLabel(score),
+        spot: spot().name
+      });
+    });
+
+    return candidates.sort((a, b) => b.score - a.score);
+  }
+
+  function selectBestWindows(candidates, count = 5) {
+    const chosen = [];
+
+    for (const candidate of candidates) {
+      const overlaps = chosen.some(existing => {
+        return (
+          candidate.date < existing.end &&
+          candidate.end > existing.date
+        );
+      });
+
+      if (overlaps) continue;
+
+      chosen.push(candidate);
+
+      if (chosen.length >= count) break;
+    }
+
+    return chosen;
+  }
+
+  /* ============================================================
+     PERSONALIZED REASONS
+  ============================================================ */
+
+  function explainWindow(window) {
+    const reasons = [];
+
+    const height = window.wave * 3.28084;
+
+    const min = Number(state.profile.min);
+    const max = Number(state.profile.max);
+
+    if (height >= min && height <= max) {
+      reasons.push(
+        "Wave height matches your preferred range."
+      );
+    } else {
+      reasons.push(
+        "Wave height is outside your preferred range."
+      );
+    }
+
+    if (
+      Number.isFinite(window.wind) &&
+      window.wind <= 12
+    ) {
+      reasons.push(
+        "The model predicts relatively light wind."
+      );
+    } else if (Number.isFinite(window.wind)) {
+      reasons.push(
+        "Wind may affect surface conditions."
+      );
+    }
+
+    reasons.push(
+      `Suggested board: ${window.board}.`
+    );
+
+    if (personal.goals.length) {
+      reasons.push(
+        `Practice focus: ${personal.goals[0]}.`
+      );
+    }
+
+    return reasons;
+  }
+
+  /* ============================================================
+     WEEKLY PLANNER UI
+  ============================================================ */
+
+  function renderWeeklyPlanner() {
+    const bestContainer = document.getElementById(
+      "swell2BestWindow"
+    );
+
+    const weeklyContainer = document.getElementById(
+      "swell2WeeklyResults"
+    );
+
+    if (!data?.marine?.hourly) {
+      bestContainer.innerHTML =
+        '<p class="muted">Wave forecast unavailable.</p>';
+
+      weeklyContainer.textContent =
+        "Waiting for forecast data.";
+
+      return;
+    }
+
+    const candidates = getCandidates();
+    const windows = selectBestWindows(candidates, 5);
+
+    if (!windows.length) {
+      bestContainer.innerHTML = `
+        <p class="muted">
+          No suitable upcoming windows found within
+          your saved availability and forecast coverage.
+        </p>
+      `;
+
+      weeklyContainer.textContent =
+        "Try expanding your available hours.";
+
+      return;
+    }
+
+    const best = windows[0];
+
+    bestContainer.innerHTML = `
+      <div style="margin:15px 0">
+        <div class="swell2-score">
+          ${formatDay(best.date)}
+        </div>
+
+        <div style="font-size:20px;font-weight:800;margin-top:5px">
+          ${formatTime(best.date)}
+          –
+          ${formatTime(best.end)}
+        </div>
+
+        <p class="muted">
+          ${esc(best.spot)} · ${best.label}
+        </p>
+      </div>
+
+      <div class="swell2-metrics">
+        <div class="swell2-metric">
+          <small>WAVES</small>
+          <strong>${fmt(best.wave * 3.28084, 1)} ft</strong>
+        </div>
+
+        <div class="swell2-metric">
+          <small>WIND</small>
+          <strong>${
+            Number.isFinite(best.wind)
+              ? fmt(best.wind * .621371, 0) + " mph"
+              : "—"
+          }</strong>
+        </div>
+
+        <div class="swell2-metric">
+          <small>PERSONAL MATCH</small>
+          <strong>${best.score}/100</strong>
+        </div>
+      </div>
+
+      <p class="muted">
+        Based on modeled conditions and your saved profile.
+        This is not a guarantee of surf quality or safety.
+      </p>
+    `;
+
+    weeklyContainer.innerHTML = "";
+
+    windows.forEach((window, index) => {
+      const item = createElement(
+        "div",
+        "swell2-window"
+      );
+
+      const title = document.createElement("div");
+      title.className = "row between";
+
+      const heading = document.createElement("strong");
+      heading.className = "swell2-window-title";
+      heading.textContent =
+        `${index + 1}. ${formatDay(window.date)}`;
+
+      const score = document.createElement("span");
+      score.className = "pill";
+      score.textContent = `${window.score}/100`;
+
+      title.append(heading, score);
+
+      const time = document.createElement("p");
+      time.className = "muted";
+      time.textContent =
+        `${formatTime(window.date)} – ${formatTime(window.end)}`;
+
+      const metrics = createElement(
+        "div",
+        "swell2-metrics",
+        `
+          <div class="swell2-metric">
+            <small>WAVES</small>
+            <strong>${fmt(window.wave * 3.28084, 1)} ft</strong>
+          </div>
+
+          <div class="swell2-metric">
+            <small>WIND</small>
+            <strong>${
+              Number.isFinite(window.wind)
+                ? fmt(window.wind * .621371, 0) + " mph"
+                : "—"
+            }</strong>
+          </div>
+
+          <div class="swell2-metric">
+            <small>BOARD</small>
+            <strong>${esc(window.board)}</strong>
+          </div>
+        `
+      );
+
+      const explanation = document.createElement("div");
+
+      explainWindow(window).forEach(reason => {
+        const p = document.createElement("p");
+        p.className = "swell2-subtitle";
+        p.textContent = "• " + reason;
+        explanation.append(p);
+      });
+
+      item.append(title, time, metrics, explanation);
+
+      weeklyContainer.append(item);
+    });
+  }
+
+  /* ============================================================
+     PERSONAL COACHING GOALS
+  ============================================================ */
+
+  function renderGoals() {
+    const homeGoals = document.getElementById(
+      "swell2CoachingGoals"
+    );
+
+    const settingsGoals = document.getElementById(
+      "swell2PersonalGoals"
+    );
+
+    homeGoals.innerHTML = "";
+    settingsGoals.innerHTML = "";
+
+    personal.goals.forEach((goal, index) => {
+      const homeItem = createElement(
+        "div",
+        "swell2-goal"
+      );
+
+      homeItem.textContent = `${index + 1}. ${goal}`;
+      homeGoals.append(homeItem);
+
+      const settingsItem = createElement(
+        "div",
+        "swell2-goal row between"
+      );
+
+      const text = document.createElement("span");
+      text.textContent = goal;
+
+      const remove = document.createElement("button");
+      remove.className = "btn";
+      remove.textContent = "Remove";
+
+      remove.onclick = () => {
+        personal.goals.splice(index, 1);
+        savePersonal();
+        renderGoals();
+        renderWeeklyPlanner();
+      };
+
+      settingsItem.append(text, remove);
+      settingsGoals.append(settingsItem);
+    });
+
+    if (!personal.goals.length) {
+      homeGoals.textContent =
+        "No coaching goals yet. Add one in Personalize.";
+    }
+  }
+
+  document.getElementById("swell2SaveGoal")
+    .addEventListener("click", () => {
+      const goal = document.getElementById(
+        "swell2Goal"
+      ).value;
+
+      if (!personal.goals.includes(goal)) {
+        personal.goals.push(goal);
+        savePersonal();
+      }
+
+      renderGoals();
+      renderWeeklyPlanner();
+    });
+
+  document.getElementById("swell2OpenCoach")
+    .addEventListener("click", () => {
+      showPage("personalize");
+
+      setTimeout(() => {
+        document.getElementById("surfVideo")
+          ?.scrollIntoView({
+            behavior: "smooth",
+            block: "center"
+          });
+      }, 150);
+    });
+
+  /* ============================================================
+     VIDEO COACH INTEGRATION
+
+     The existing MediaPipe analyzer performs pose
+     detection. This section saves its available
+     feedback and links it to your practice goals.
+
+     It does not invent scores or claim to identify
+     surfing maneuvers that were not detected.
+  ============================================================ */
+
+  const aiFeedback = document.getElementById("aiFeedback");
+  const aiStatus = document.getElementById("aiStatus");
+
+  if (aiFeedback && aiStatus) {
+    let savedAnalysis = "";
+
+    const observer = new MutationObserver(() => {
+      const status = aiStatus.textContent || "";
+
+      if (!status.includes("Analysis complete")) return;
+
+      const text = aiFeedback.innerText.trim();
+
+      if (!text || text === savedAnalysis) return;
+
+      savedAnalysis = text;
+
+      personal.lastCoachFeedback = {
+        date: new Date().toISOString(),
+        feedback: text
+      };
+
+      savePersonal();
+
+      const lower = text.toLowerCase();
+
+      if (
+        lower.includes("legs appear fairly extended") &&
+        !personal.goals.includes("Improve knee flexion")
+      ) {
+        personal.goals.unshift("Improve knee flexion");
+      }
+
+      savePersonal();
+      renderGoals();
+    });
+
+    observer.observe(aiStatus, {
+      childList: true,
+      characterData: true,
+      subtree: true
+    });
+  }
+
+  /* ============================================================
+     MONOCHROME SVG CHARTS
+  ============================================================ */
+
+  function recolorCharts() {
+    [
+      "waveChart",
+      "windChart",
+      "tideChart"
+    ].forEach(id => {
+      const svg = document.getElementById(id);
+
+      if (!svg) return;
+
+      svg.querySelectorAll(
+        "rect, path, line"
+      ).forEach(element => {
+        const fill = element.getAttribute("fill");
+        const stroke = element.getAttribute("stroke");
+
+        if (
+          fill &&
+          fill !== "none" &&
+          fill !== "transparent"
+        ) {
+          element.setAttribute("fill", "#555555");
+        }
+
+        if (stroke && stroke !== "none") {
+          element.setAttribute("stroke", "#111111");
+        }
+      });
+    });
+  }
+
+  /* ============================================================
+     REFRESH & FORECAST SYNCHRONIZATION
+  ============================================================ */
+
+  async function refreshPersonalForecast() {
+    const button = document.getElementById(
+      "swell2Refresh"
+    );
+
+    button.disabled = true;
+    button.textContent = "Updating...";
+
+    try {
+      // Reuse SWELL's existing forecast function.
+      const result = await getForecast(spot());
+
+      data = result;
+
+      renderHome();
+      renderWeeklyPlanner();
+      recolorCharts();
+
+      button.textContent = "Updated";
+    } catch (error) {
+      button.textContent = "Forecast unavailable";
+    } finally {
+      button.disabled = false;
+
+      setTimeout(() => {
+        button.textContent = "Refresh recommendations";
+      }, 1500);
+    }
+  }
+
+  document.getElementById("swell2Refresh")
+    .addEventListener(
+      "click",
+      refreshPersonalForecast
+    );
+
+  // Keep recommendations synchronized when the
+  // selected surf spot or forecast changes.
+  const forecastStatus = document.getElementById(
+    "forecastStatus"
+  );
+
+  if (forecastStatus) {
+    const forecastObserver = new MutationObserver(() => {
+      renderWeeklyPlanner();
+      recolorCharts();
+    });
+
+    forecastObserver.observe(forecastStatus, {
+      childList: true,
+      characterData: true,
+      subtree: true
+    });
+  }
+
+  // Recalculate when profile preferences change.
+  document.getElementById("saveProfile")
+    ?.addEventListener("click", () => {
+      setTimeout(renderWeeklyPlanner, 100);
+    });
+
+  // Recalculate when user returns to the app.
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) {
+      renderWeeklyPlanner();
+    }
+  });
+
+  /* ============================================================
+     START SWELL 2.0
+  ============================================================ */
+
+  renderAvailability();
+  renderGoals();
+  renderWeeklyPlanner();
+
+  console.log(
+    "SWELL 2.0 Personal Surf Intelligence initialized."
+  );
+
+})();
